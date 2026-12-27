@@ -231,7 +231,9 @@ struct StatusView: View {
     @State private var snapshot: StatusSnapshot?
     @State private var diskFree: Int64 = 0
     @State private var diskTotal: Int64 = 0
-    private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+    // Niet private: een private stored property maakt de memberwise
+    // initializer van StatusView privé en onbereikbaar vanuit ContentView.
+    let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
