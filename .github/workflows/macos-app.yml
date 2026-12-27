@@ -28,7 +28,7 @@ jobs:
             -o "Mole.app/Contents/MacOS/Mole" \
             -framework SwiftUI -framework AppKit
           cp Info.plist "Mole.app/Contents/Info.plist"
-          base64 -D icon.png.b64 > /tmp/icon.png
+          base64 -D -i icon.png.b64 -o /tmp/icon.png
           mkdir -p /tmp/AppIcon.iconset
           for size in 16 32 64 128 256 512; do
             sips -z $size $size /tmp/icon.png --out /tmp/AppIcon.iconset/icon_${size}x${size}.png >/dev/null
