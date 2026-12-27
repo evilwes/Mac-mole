@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import AppKit
 
@@ -12,7 +13,8 @@ import AppKit
 // en vraagt nooit om een wachtwoord; Mole vraagt zelf om admin
 // als dat nodig is (in Terminal of via een systeemvenster).
 
-@main
+// Geen @main: dit bestand heet main.swift en @main mag niet in een
+// module met top-level code. Onderaan staat MoleApp.main() als start.
 struct MoleApp: App {
     var body: some Scene {
         WindowGroup {
@@ -494,3 +496,5 @@ struct ConsoleView: View {
         }
     }
 }
+
+MoleApp.main()
