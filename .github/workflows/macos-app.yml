@@ -1,0 +1,66 @@
+name: Bouw Mole.app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Intel-runner cross-compileert naar arm64 (Apple Silicon);
+    # de Apple-silicon-wachtrij liet eerdere builds vastlopen.
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Logica-tests
+        run: |
+          swiftc MoleLogic.swift tests/LogicTests.swift -o /tmp/logic-tests
+          /tmp/logic-tests
+
+      - name: App bouwen (arm64, macOS 13+)
+        run: |
+          mkdir -p "Mole.app/Contents/MacOS" "Mole.app/Contents/Resources"
+          swiftc -O -target arm64-apple-macos13.0 main.swift MoleLogic.swift \
+            -o "Mole.app/Contents/MacOS/Mole" \
+            -framework SwiftUI -framework AppKit
+          cp Info.plist "Mole.app/Contents/Info.plist"
+          base64 -D icon.png.b64 > /tmp/icon.png
+          mkdir -p /tmp/AppIcon.iconset
+          for size in 16 32 64 128 256 512; do
+            sips -z $size $size /tmp/icon.png --out /tmp/AppIcon.iconset/icon_${size}x${size}.png >/dev/null
+            double=$((size * 2))
+            sips -z $double $double /tmp/icon.png --out /tmp/AppIcon.iconset/icon_${size}x${size}@2x.png >/dev/null
+          done
+          iconutil -c icns /tmp/AppIcon.iconset -o "Mole.app/Contents/Resources/AppIcon.icns"
+          codesign --force --deep --sign - "Mole.app"
+          file "Mole.app/Contents/MacOS/Mole"
+
+      - name: DMG maken
+        run: |
+          mkdir -p dmg-src
+          cp -R "Mole.app" dmg-src/
+          ln -s /Applications dmg-src/Applications
+          hdiutil create -volname "Mole" -srcfolder dmg-src -ov -format UDZO "Mole-1.0.0-macos-arm64.dmg"
+          ls -lh "Mole-1.0.0-macos-arm64.dmg"
+
+      - name: Release publiceren
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Mole 1.0.0 (macOS, Apple Silicon)
+          body: |
+            Gratis grafische schil om de open-source Mole CLI (tw93/Mole, GPL-3.0),
+            gemaakt voor Wesley. Werkt op MacBook Air M4 en Mac mini M4 (macOS 13+).
+
+            Installeren: open de DMG, sleep Mole naar Programma's, en open de app
+            de eerste keer met rechtsklik → Open (of Systeeminstellingen →
+            Privacy en beveiliging → Open toch). Bij de eerste start installeert
+            de app Mole zelf in ~/.local/bin als dat nog nodig is.
+
+            Veiligheid: opruimen en optimaliseren draaien altijd eerst als dry-run;
+            pas na bevestiging gebeurt er echt iets.
+          files: Mole-1.0.0-macos-arm64.dmg
